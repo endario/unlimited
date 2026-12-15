@@ -135,7 +135,8 @@ Read `projection.at_reset` against `used_at_least` rather than either alone, and
 `weekly_model` (one model's weekly limit, named in `scope`), `month`, `extra` (any other window,
 named in `scope` where the vendor names it), or `null` for an entry that repeats another or is not
 a window. `names` are this machine's names for the account: the config directories or wrappers
-holding its credential.
+holding its credential. `UNLIMITED_SKIP_DIRS`, config directories separated by the platform's path
+separator, leaves those directories out of every Claude read and listing.
 
 `vendor_account` is the vendor's own id for the account, the same on every machine and through
 every key, so readings taken elsewhere can be matched to this one. `account` is unlimited's id: the
