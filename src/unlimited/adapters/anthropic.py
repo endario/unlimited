@@ -79,11 +79,22 @@ def account_of(config_dir: Path) -> str | None:
     return None
 
 
+SKIP_ENV = "UNLIMITED_SKIP_DIRS"
+
+
+def _skipped() -> set[Path]:
+    """The directories the caller asks to leave out: `UNLIMITED_SKIP_DIRS`, paths separated by
+    `os.pathsep`. Compared resolved, so a symlink to a skipped directory is skipped too."""
+    return {Path(p).resolve() for p in os.environ.get(SKIP_ENV, "").split(os.pathsep) if p}
+
+
 def config_dirs() -> list[Path]:
-    """Every `~/.claude*` directory. Only those signed in to a claude.ai account yield a
-    credential: wrapper directories for other vendors (claude-glm, claude-kimi) carry no
-    `oauthAccount`, even when their keychain slot holds a copied token."""
-    return sorted(p for p in Path.home().glob(".claude*") if p.is_dir())
+    """Every `~/.claude*` directory but those named in `UNLIMITED_SKIP_DIRS`. Only those signed
+    in to a claude.ai account yield a credential: wrapper directories for other vendors
+    (claude-glm, claude-kimi) carry no `oauthAccount`, even when their keychain slot holds a copied
+    token."""
+    skip = _skipped()
+    return sorted(p for p in Path.home().glob(".claude*") if p.is_dir() and p.resolve() not in skip)
 
 
 def _unnamed_is_this(config_dir: Path) -> bool:

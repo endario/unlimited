@@ -169,6 +169,21 @@ class Statusline(Base):
 
 
 class Discovery(Base):
+    def test_a_directory_the_caller_names_to_skip_is_never_discovered_listed_or_read(self):
+        self.signed_in(".claude-account1")
+        skipped = self.signed_in(".claude-account2", person="99999999-0000-0000-0000-000000000000")
+        (self.home / ".claude-link").symlink_to(skipped)
+        self.signed_in(".claude-account20")  # skipping .claude-account2 is no prefix match
+        asked = []
+        with mock.patch.dict(os.environ, {"UNLIMITED_SKIP_DIRS": os.pathsep.join(["", str(skipped), "/nowhere"])}), \
+                mock.patch.object(anthropic, "_oauth", lambda d: asked.append(d.name) or [{"accessToken": "t", "expiresAt": 1}]):
+            creds = anthropic.discover()
+            self.assertEqual([c.account for c in creds], [UUID])
+            self.assertEqual(anthropic.names(), {UUID: ["account1", "account20"]})
+            self.assertEqual(anthropic.person_names(), {PERSON: ["account1", "account20"]})
+            creds[0].secret["token"]
+        self.assertEqual(asked, [".claude-account1", ".claude-account20"])
+
     def test_one_credential_per_account_preferring_an_unexpired_token_and_skipping_unsigned_dirs(self):
         self.signed_in(".claude-a")
         self.signed_in(".claude-b")
